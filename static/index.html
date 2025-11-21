@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Idle Weather Display</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navigation {
+            display: flex;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            gap: 10px;
+        }
+
+        .nav-button {
+            flex: 1;
+            padding: 25px;
+            font-size: 24px;
+            font-weight: bold;
+            border: none;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            cursor: pointer;
+            border-radius: 15px;
+            transition: all 0.3s;
+            touch-action: manipulation;
+        }
+
+        .nav-button.active {
+            background: rgba(255, 255, 255, 0.4);
+            transform: scale(0.95);
+        }
+
+        .nav-button:active {
+            transform: scale(0.9);
+        }
+
+        .content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .view {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        .view.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Weather View */
+        .weather-container {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 60px;
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .weather-icon {
+            font-size: 120px;
+            margin-bottom: 20px;
+        }
+
+        .temperature {
+            font-size: 96px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .city {
+            font-size: 36px;
+            margin-bottom: 20px;
+            opacity: 0.9;
+        }
+
+        .description {
+            font-size: 32px;
+            margin-bottom: 40px;
+            text-transform: capitalize;
+        }
+
+        .weather-details {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .weather-detail {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .weather-detail-label {
+            opacity: 0.7;
+            font-size: 18px;
+        }
+
+        /* Pictures View */
+        .pictures-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .picture-slide {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+        }
+
+        .picture-slide.active {
+            display: flex;
+        }
+
+        .picture-slide img {
+            max-width: 90%;
+            max-height: 70vh;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .picture-caption {
+            font-size: 32px;
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .picture-navigation {
+            position: absolute;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .picture-nav-button {
+            width: 80px;
+            height: 80px;
+            font-size: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            border: none;
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+            touch-action: manipulation;
+        }
+
+        .picture-nav-button:active {
+            transform: scale(0.9);
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        .loading {
+            font-size: 32px;
+            opacity: 0.7;
+        }
+
+        .error {
+            font-size: 24px;
+            color: #ff6b6b;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .time {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 28px;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="time" id="time"></div>
+
+        <div class="navigation">
+            <button class="nav-button active" onclick="switchView('weather')">Weather</button>
+            <button class="nav-button" onclick="switchView('pictures')">Pictures</button>
+        </div>
+
+        <div class="content">
+            <!-- Weather View -->
+            <div class="view active" id="weather-view">
+                <div class="weather-container">
+                    <div class="loading" id="weather-loading">Loading weather...</div>
+                    <div id="weather-content" style="display: none;">
+                        <div class="weather-icon" id="weather-icon">☀️</div>
+                        <div class="city" id="city">--</div>
+                        <div class="temperature" id="temperature">--°</div>
+                        <div class="description" id="description">--</div>
+                        <div class="weather-details">
+                            <div class="weather-detail">
+                                <div class="weather-detail-label">Feels Like</div>
+                                <div id="feels-like">--°</div>
+                            </div>
+                            <div class="weather-detail">
+                                <div class="weather-detail-label">Humidity</div>
+                                <div id="humidity">--%</div>
+                            </div>
+                            <div class="weather-detail">
+                                <div class="weather-detail-label">Wind</div>
+                                <div id="wind">-- m/s</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="weather-error" class="error" style="display: none;"></div>
+                </div>
+            </div>
+
+            <!-- Pictures View -->
+            <div class="view" id="pictures-view">
+                <div class="pictures-container">
+                    <div class="loading" id="pictures-loading">Loading pictures...</div>
+                    <div id="pictures-content" style="display: none;">
+                        <!-- Pictures will be inserted here -->
+                    </div>
+                    <div id="pictures-error" class="error" style="display: none;"></div>
+                    <div class="picture-navigation" id="picture-nav" style="display: none;">
+                        <button class="picture-nav-button" onclick="previousPicture()">‹</button>
+                        <button class="picture-nav-button" onclick="nextPicture()">›</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPictureIndex = 0;
+        let pictures = [];
+        let autoSlideInterval;
+
+        // Update time
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+            document.getElementById('time').textContent = timeString;
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // Switch between views
+        function switchView(view) {
+            // Update navigation buttons
+            document.querySelectorAll('.nav-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Update views
+            document.querySelectorAll('.view').forEach(v => {
+                v.classList.remove('active');
+            });
+            document.getElementById(view + '-view').classList.add('active');
+
+            // Start auto-slide for pictures
+            if (view === 'pictures') {
+                startAutoSlide();
+            } else {
+                stopAutoSlide();
+            }
+        }
+
+        // Fetch weather
+        async function fetchWeather() {
+            try {
+                const response = await fetch('/api/weather');
+                if (!response.ok) throw new Error('Failed to fetch weather');
+
+                const data = await response.json();
+
+                document.getElementById('city').textContent = data.city;
+                document.getElementById('temperature').textContent = Math.round(data.temperature) + '°C';
+                document.getElementById('description').textContent = data.description;
+                document.getElementById('feels-like').textContent = Math.round(data.feels_like) + '°C';
+                document.getElementById('humidity').textContent = data.humidity + '%';
+                document.getElementById('wind').textContent = data.wind_speed.toFixed(1) + ' m/s';
+
+                // Set weather icon
+                const iconMap = {
+                    '01d': '☀️', '01n': '🌙',
+                    '02d': '⛅', '02n': '☁️',
+                    '03d': '☁️', '03n': '☁️',
+                    '04d': '☁️', '04n': '☁️',
+                    '09d': '🌧️', '09n': '🌧️',
+                    '10d': '🌦️', '10n': '🌧️',
+                    '11d': '⛈️', '11n': '⛈️',
+                    '13d': '❄️', '13n': '❄️',
+                    '50d': '🌫️', '50n': '🌫️'
+                };
+                document.getElementById('weather-icon').textContent = iconMap[data.icon] || '🌤️';
+
+                document.getElementById('weather-loading').style.display = 'none';
+                document.getElementById('weather-content').style.display = 'block';
+            } catch (error) {
+                console.error('Error fetching weather:', error);
+                document.getElementById('weather-loading').style.display = 'none';
+                document.getElementById('weather-error').textContent = 'Failed to load weather data';
+                document.getElementById('weather-error').style.display = 'block';
+            }
+        }
+
+        // Fetch pictures
+        async function fetchPictures() {
+            try {
+                const response = await fetch('/api/pictures');
+                if (!response.ok) throw new Error('Failed to fetch pictures');
+
+                pictures = await response.json();
+
+                if (pictures.length === 0) {
+                    throw new Error('No pictures available');
+                }
+
+                const picturesContent = document.getElementById('pictures-content');
+                picturesContent.innerHTML = '';
+
+                pictures.forEach((picture, index) => {
+                    const slide = document.createElement('div');
+                    slide.className = 'picture-slide' + (index === 0 ? ' active' : '');
+                    slide.innerHTML = `
+                        <img src="${picture.url}" alt="${picture.caption || 'Picture'}">
+                        ${picture.caption ? `<div class="picture-caption">${picture.caption}</div>` : ''}
+                    `;
+                    picturesContent.appendChild(slide);
+                });
+
+                document.getElementById('pictures-loading').style.display = 'none';
+                document.getElementById('pictures-content').style.display = 'block';
+                document.getElementById('picture-nav').style.display = 'flex';
+            } catch (error) {
+                console.error('Error fetching pictures:', error);
+                document.getElementById('pictures-loading').style.display = 'none';
+                document.getElementById('pictures-error').textContent = 'Failed to load pictures';
+                document.getElementById('pictures-error').style.display = 'block';
+            }
+        }
+
+        // Picture navigation
+        function showPicture(index) {
+            const slides = document.querySelectorAll('.picture-slide');
+            slides.forEach((slide, i) => {
+                slide.classList.toggle('active', i === index);
+            });
+        }
+
+        function nextPicture() {
+            if (pictures.length === 0) return;
+            currentPictureIndex = (currentPictureIndex + 1) % pictures.length;
+            showPicture(currentPictureIndex);
+        }
+
+        function previousPicture() {
+            if (pictures.length === 0) return;
+            currentPictureIndex = (currentPictureIndex - 1 + pictures.length) % pictures.length;
+            showPicture(currentPictureIndex);
+        }
+
+        // Auto-slide pictures
+        function startAutoSlide() {
+            stopAutoSlide();
+            autoSlideInterval = setInterval(nextPicture, 5000);
+        }
+
+        function stopAutoSlide() {
+            if (autoSlideInterval) {
+                clearInterval(autoSlideInterval);
+                autoSlideInterval = null;
+            }
+        }
+
+        // Initialize
+        fetchWeather();
+        fetchPictures();
+
+        // Refresh weather every 10 minutes
+        setInterval(fetchWeather, 10 * 60 * 1000);
+    </script>
+</body>
+</html>
